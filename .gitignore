@@ -11,3 +11,5 @@
 # Node and build output
 **/node_modules/
 **/dist/
+
+experiments/pv-31/.venv/
