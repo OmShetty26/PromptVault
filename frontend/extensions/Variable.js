@@ -1,3 +1,4 @@
+
 import { Node, nodeInputRule, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import VariableChip from "../src/components/VariableChip";
@@ -6,7 +7,6 @@ const variableInputRegex = /\{\{\s*[^{}]+?\s*\}\}$/;
 
 const Variable = Node.create({
     name: "variable",
-
     group: "inline",
     inline: true,
     atom: true,
@@ -21,21 +21,19 @@ const Variable = Node.create({
         return {
             name: {
                 default: "",
-
-                parseHTML: element => {
-                    return element.getAttribute("data-name");
-                },
-
-                renderHTML: attributes => {
-                    return {
-                        "data-name": attributes.name
-                    };
-                }
+                parseHTML: element => element.getAttribute("data-name"),
+                renderHTML: attributes => ({
+                    "data-name": attributes.name
+                })
             },
 
             value: {
                 default: "",
-                rendered: false
+                parseHTML: element =>
+                    element.getAttribute("data-value") || "",
+                renderHTML: attributes => ({
+                    "data-value": attributes.value ?? ""
+                })
             }
         };
     },
@@ -45,16 +43,10 @@ const Variable = Node.create({
             nodeInputRule({
                 find: variableInputRegex,
                 type: this.type,
-
-                getAttributes: (match) => {
-                    const variableName = match[0]
-                        .slice(2, -2)
-                        .trim();
-
-                    return {
-                        name: variableName
-                    };
-                }
+                getAttributes: match => ({
+                    name: match[0].slice(2, -2).trim(),
+                    value: ""
+                })
             })
         ];
     },

@@ -14,6 +14,20 @@ import {
 import { Placeholder } from "@tiptap/extensions";
 
 
+function getEditorContent(content) {
+    const trimmedContent = (content || "").trim();
+
+    // Previously saved Tiptap HTML.
+    if (/^</.test(trimmedContent)) {
+        return trimmedContent;
+    }
+
+    // New plain-text templates.
+    return templateToTiptapJSON(content || "");
+}
+
+
+
 function areVariablesReady(editor) {
     let hasVariables = false;
     let allFilled = true;
@@ -126,18 +140,18 @@ function PromptEditor({ content, onContentChange, onSave }) {
             }
         },
 
-        content: templateToTiptapJSON(content),
+        content: getEditorContent(content),
 
+        
         onUpdate: ({ editor }) => {
+            // Save HTML so variable attributes survive persistence.
+            onContentChange(editor.getHTML());
+
             const text = editor.getText({
                 blockSeparator: "\n"
             });
 
-            onContentChange(text);
-
-            setHasContent(
-                Boolean(text.trim())
-            );
+            setHasContent(Boolean(text.trim()));
 
             setVariablesReady(
                 areVariablesReady(editor)
@@ -273,28 +287,30 @@ function PromptEditor({ content, onContentChange, onSave }) {
     }, [handleSaveClick]);
 
 
+    
     useEffect(() => {
         if (!editor) return;
 
-        const currentText = editor.getText({
-            blockSeparator: "\n"
-        });
+        const currentHTML = editor.getHTML();
 
-        if (currentText === content) return;
+        // Avoid resetting the editor when its content is already synchronized.
+        if (currentHTML === content) return;
 
         queueMicrotask(() => {
             if (editor.isDestroyed) return;
 
             editor.commands.setContent(
-                templateToTiptapJSON(content),
+                getEditorContent(content),
                 {
                     emitUpdate: false
                 }
             );
 
-            setHasContent(
-                Boolean(content?.trim())
-            );
+            const text = editor.getText({
+                blockSeparator: "\n"
+            });
+
+            setHasContent(Boolean(text.trim()));
 
             setVariablesReady(
                 areVariablesReady(editor)
@@ -308,6 +324,7 @@ function PromptEditor({ content, onContentChange, onSave }) {
         });
 
     }, [content, editor]);
+
 
 
     const tooltipText = copied
