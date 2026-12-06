@@ -131,6 +131,11 @@ def get_current_user(request: Request, db: Session = Depends(get_db)):
 @app.get("/api/prompts")
 def get_prompts(db: Session = Depends(get_db), current_user: models.User = Depends(get_current_user)):
     response = db.query(models.Prompt).filter(models.Prompt.user_id == current_user.id).all()
+    print(
+        "PROMPT LIST:",
+        "user_id =", current_user.id,
+        "prompts =", [(p.id, p.user_id) for p in response]
+    )
     return response
 
 # Create a POST route to receive new prompts
@@ -194,6 +199,13 @@ def get_prompt(prompt_id: int, current_user: models.User = Depends(get_current_u
         .first()
     )
 
+    print(
+        "GET PROMPT:",
+        "requested_id =", prompt_id,
+        "current_user_id =", current_user.id,
+        "found =", db_prompt is not None
+    )
+
     if not db_prompt:
         raise HTTPException(status_code = 404, detail = "Prompt ID Not Found!")
 
@@ -212,6 +224,13 @@ def update_prompt_pin(
         db.query(models.Prompt)
         .filter(models.Prompt.id == prompt_id, models.Prompt.user_id == current_user.id)
         .first()
+    )
+
+    print(
+        "PIN PROMPT:",
+        "requested_id =", prompt_id,
+        "current_user_id =", current_user.id,
+        "found =", db_prompt is not None
     )
 
     if not db_prompt:
