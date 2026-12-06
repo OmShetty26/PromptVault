@@ -25,11 +25,12 @@ function VariableChip({ node, editor, extension }) {
         extension.options.onEditingChange(false);
     };
 
+    
     const updateMatchingVariables = (newValue) => {
         const { state, view } = editor;
         const transaction = state.tr;
 
-        state.doc.descendants((currentNode, position) => {
+        transaction.doc.descendants((currentNode, position) => {
             if (
                 currentNode.type.name === "variable" &&
                 currentNode.attrs.name === node.attrs.name
@@ -49,6 +50,8 @@ function VariableChip({ node, editor, extension }) {
             view.dispatch(transaction);
         }
     };
+
+
 
     return (
         <NodeViewWrapper

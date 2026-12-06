@@ -23,7 +23,8 @@ export function templateToTiptapJSON(text) {
             content.push({
                 type: "variable",
                 attrs: {
-                    name: variableName
+                    name: variableName,
+                    value: ""
                 }
             });
 
