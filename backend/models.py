@@ -10,6 +10,7 @@ from sqlalchemy import (
 from database import Base
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
+from pgvector.sqlalchemy import VECTOR
 
 class Prompt(Base):
     __tablename__ = "prompts"
@@ -46,10 +47,14 @@ class Prompt(Base):
         nullable=False
     )
 
+    embedding = Column(VECTOR(384), nullable=True)
+
     owner = relationship(
         "User",
         back_populates="prompts"
     )
+
+    
 
 class User(Base):
     __tablename__ = "users"
