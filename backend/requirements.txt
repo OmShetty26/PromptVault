@@ -7,3 +7,4 @@ pwdlib[argon2]
 pydantic-settings
 psycopg[binary]
 python-dotenv
+pgvector==0.5.1
