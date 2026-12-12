@@ -146,6 +146,8 @@ function PromptEditor({ content, onContentChange, onSave }) {
         onUpdate: ({ editor }) => {
             // Save HTML so variable attributes survive persistence.
             onContentChange(editor.getHTML());
+            const html = editor.getHTML();
+            console.log("Updated HTML:", html);
 
             const text = editor.getText({
                 blockSeparator: "\n"

@@ -18,6 +18,8 @@ from security import (
 from config import settings
 import logging
 from fastapi.responses import FileResponse, JSONResponse
+from services.embedding_service import generate_embedding
+import numpy as np
 
 
 logging.basicConfig(
@@ -145,6 +147,15 @@ def create_prompt(new_prompt: PromptCreate, current_user: models.User = Depends(
         raise HTTPException(status_code = 400, detail = "Title and Content cannot be empty!")
     logger.info("Prompt created successfully")
     new_db_prompt = models.Prompt(title=new_prompt.title, category=new_prompt.category, content=new_prompt.content, user_id = current_user.id)
+    try:
+        new_db_prompt.embedding = generate_embedding(
+            title=new_prompt.title,
+            category=new_prompt.category,
+            content=new_prompt.content
+        )
+    except Exception:
+        logger.exception("Failed to generate embedding for new prompt")
+        new_db_prompt.embedding = None
     db.add(new_db_prompt)
     db.commit()
     db.refresh(new_db_prompt)
@@ -180,9 +191,29 @@ def update_prompt(
             detail="Title and Content cannot be empty!"
         )
 
+    embedding_changed = (
+        db_prompt.title != updated_prompt.title
+        or db_prompt.category != updated_prompt.category
+        or db_prompt.content != updated_prompt.content
+    )
+
+    old_embedding = db_prompt.embedding
+
     db_prompt.title = updated_prompt.title
     db_prompt.category = updated_prompt.category
     db_prompt.content = updated_prompt.content
+
+    if embedding_changed:
+        try:
+            db_prompt.embedding = generate_embedding(
+                title=db_prompt.title,
+                category=db_prompt.category,
+                content=db_prompt.content
+            )
+            print(np.allclose(old_embedding, db_prompt.embedding, atol=1e-06))
+        except Exception:
+            logger.exception("Failed to regenerate prompt embedding")
+            db_prompt.embedding = None
 
     db.commit()
     db.refresh(db_prompt)
