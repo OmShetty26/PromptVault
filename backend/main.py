@@ -18,7 +18,6 @@ from security import (
 from config import settings
 import logging
 from fastapi.responses import FileResponse, JSONResponse
-import numpy as np
 
 
 logging.basicConfig(
