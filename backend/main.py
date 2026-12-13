@@ -18,7 +18,6 @@ from security import (
 from config import settings
 import logging
 from fastapi.responses import FileResponse, JSONResponse
-from services.embedding_service import generate_embedding
 import numpy as np
 
 
@@ -141,28 +140,41 @@ def get_prompts(db: Session = Depends(get_db), current_user: models.User = Depen
     return response
 
 # Create a POST route to receive new prompts
+
 @app.post("/api/prompts")
-def create_prompt(new_prompt: PromptCreate, current_user: models.User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if new_prompt.title.strip() == "" or new_prompt.content.strip() == "":
-        raise HTTPException(status_code = 400, detail = "Title and Content cannot be empty!")
-    logger.info("Prompt created successfully")
-    new_db_prompt = models.Prompt(title=new_prompt.title, category=new_prompt.category, content=new_prompt.content, user_id = current_user.id)
-    try:
-        new_db_prompt.embedding = generate_embedding(
-            title=new_prompt.title,
-            category=new_prompt.category,
-            content=new_prompt.content
+def create_prompt(
+    new_prompt: PromptCreate,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    if (
+        new_prompt.title.strip() == ""
+        or new_prompt.content.strip() == ""
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Title and Content cannot be empty!"
         )
-    except Exception:
-        logger.exception("Failed to generate embedding for new prompt")
-        new_db_prompt.embedding = None
+
+    new_db_prompt = models.Prompt(
+        title=new_prompt.title,
+        category=new_prompt.category,
+        content=new_prompt.content,
+        user_id=current_user.id,
+        embedding=new_prompt.embedding
+    )
+
     db.add(new_db_prompt)
     db.commit()
     db.refresh(new_db_prompt)
-    
+
+    logger.info("Prompt created successfully")
+
     return new_db_prompt
 
+
 #PUT route to update existing prompts
+
 @app.put("/api/prompts/{prompt_id}")
 def update_prompt(
     prompt_id: int,
@@ -185,7 +197,10 @@ def update_prompt(
             detail="Prompt ID Not Found!"
         )
 
-    if updated_prompt.title.strip() == "" or updated_prompt.content.strip() == "":
+    if (
+        updated_prompt.title.strip() == ""
+        or updated_prompt.content.strip() == ""
+    ):
         raise HTTPException(
             status_code=400,
             detail="Title and Content cannot be empty!"
@@ -197,28 +212,18 @@ def update_prompt(
         or db_prompt.content != updated_prompt.content
     )
 
-    old_embedding = db_prompt.embedding
-
     db_prompt.title = updated_prompt.title
     db_prompt.category = updated_prompt.category
     db_prompt.content = updated_prompt.content
 
     if embedding_changed:
-        try:
-            db_prompt.embedding = generate_embedding(
-                title=db_prompt.title,
-                category=db_prompt.category,
-                content=db_prompt.content
-            )
-            print(np.allclose(old_embedding, db_prompt.embedding, atol=1e-06))
-        except Exception:
-            logger.exception("Failed to regenerate prompt embedding")
-            db_prompt.embedding = None
+        db_prompt.embedding = updated_prompt.embedding
 
     db.commit()
     db.refresh(db_prompt)
 
     return db_prompt
+
 
 # GET one prompt
 @app.get("/api/prompts/{prompt_id}")

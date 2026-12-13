@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import PromptEditor from "./PromptEditor";
 import { ChevronDown } from "lucide-react";
 import { apiUrl } from "../api.js";
+import { generatePromptEmbedding } from "../services/embeddingService.js";
 
 function Editor({ modifyPrompts }) {
     const [promptData, setPromptData] = useState({
@@ -89,6 +90,7 @@ function Editor({ modifyPrompts }) {
 
     }, [id, modifyPrompts]);
 
+    
     const handleSave = async () => {
         if (
             !promptData.title.trim() ||
@@ -103,20 +105,34 @@ function Editor({ modifyPrompts }) {
 
         const fetchMethod = id ? "PUT" : "POST";
 
+        let embedding = null;
+
+        try {
+            embedding = await generatePromptEmbedding({
+                title: promptData.title,
+                category: promptData.category,
+                content: promptData.content
+            });
+        } catch (error) {
+            console.error(
+                "Failed to generate prompt embedding:",
+                error
+            );
+            // Prompt saving should still work.
+        }
+
         try {
             const response = await fetch(fetchUrl, {
                 method: fetchMethod,
-
                 credentials: "include",
-
                 headers: {
                     "Content-Type": "application/json"
                 },
-
                 body: JSON.stringify({
                     title: promptData.title,
                     category: promptData.category,
-                    content: promptData.content
+                    content: promptData.content,
+                    embedding
                 })
             });
 
@@ -136,9 +152,7 @@ function Editor({ modifyPrompts }) {
             if (id) {
                 modifyPrompts((previousPrompts) =>
                     previousPrompts.map((prompt) =>
-                        prompt.id == id
-                            ? data
-                            : prompt
+                        prompt.id == id ? data : prompt
                     )
                 );
             } else {
@@ -167,6 +181,7 @@ function Editor({ modifyPrompts }) {
             return false;
         }
     };
+
 
     const handleContentChange = (updatedText) => {
         setPromptData((previousData) => ({

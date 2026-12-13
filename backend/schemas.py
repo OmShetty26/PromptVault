@@ -1,9 +1,30 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+import math
+
 
 class PromptCreate(BaseModel):
     title: str
     category: str
     content: str
+    embedding: list[float] | None = Field(
+        default=None,
+        min_length=384,
+        max_length=384
+    )
+
+    @field_validator("embedding")
+    @classmethod
+    def validate_embedding(cls, value):
+        if value is None:
+            return value
+
+        if not all(math.isfinite(number) for number in value):
+            raise ValueError(
+                "Embedding must contain only finite numbers"
+            )
+
+        return value
+
 
 class PromptPinUpdate(BaseModel):
     is_pinned: bool

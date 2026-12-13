@@ -1,4 +1,3 @@
-from sentence_transformers import SentenceTransformer
 from functools import lru_cache
 from html.parser import HTMLParser
 import numpy as np
@@ -6,6 +5,8 @@ import numpy as np
 
 @lru_cache(maxsize=1)
 def get_embedding_model():
+    from sentence_transformers import SentenceTransformer
+
     return SentenceTransformer(
         "sentence-transformers/all-MiniLM-L6-v2",
         device="cpu"
@@ -23,26 +24,31 @@ class PromptHTMLParser(HTMLParser):
         self.parts = []
         self.skip_depth = 0
 
+    VOID_TAGS = {
+        "area", "base", "br", "col", "embed",
+        "hr", "img", "input", "link", "meta",
+        "param", "source", "track", "wbr"
+    }
+
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
 
-        # Handle a Tiptap variable node specially.
+        if self.skip_depth:
+            if tag not in self.VOID_TAGS:
+                self.skip_depth += 1
+            return
+
         if attributes.get("data-type") == "variable":
             variable_name = attributes.get("data-name")
 
             if variable_name:
                 self.parts.append(f" {{{{{variable_name}}}}} ")
 
-            # Ignore the variable's displayed value and its child text.
-            self.skip_depth += 1
+            self.skip_depth = 1
             return
 
-        # Ignore script/style content if present.
         if tag in {"script", "style"}:
-            self.skip_depth += 1
-            return
-
-        if self.skip_depth:
+            self.skip_depth = 1
             return
 
         if tag in self.BLOCK_TAGS or tag == "br":
@@ -50,9 +56,7 @@ class PromptHTMLParser(HTMLParser):
 
     def handle_endtag(self, tag):
         if self.skip_depth:
-            if tag in {"script", "style"}:
-                self.skip_depth -= 1
-            elif tag not in {"br", "img", "hr"}:
+            if tag not in self.VOID_TAGS:
                 self.skip_depth -= 1
             return
 
@@ -123,13 +127,3 @@ def generate_embedding(title, category, content):
         raise ValueError("Embedding contains invalid values")
 
     return embedding.tolist()
-
-
-embedding = generate_embedding(
-    title="Password Reset",
-    category="Account Management",
-    content="<p>How can I reset my password?</p>"
-)
-
-print(len(embedding))
-print(embedding[:5])

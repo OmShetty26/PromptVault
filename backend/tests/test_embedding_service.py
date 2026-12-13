@@ -91,3 +91,22 @@ def test_html_to_text_different_variable_values():
     assert "{{audience}}" in result_1
     assert "student" not in result_1
     assert "teachers" not in result_2
+
+
+def test_generate_embedding_returns_none_for_empty_content(monkeypatch):
+    def fail_if_called():
+        pytest.fail("Model should not load for empty content")
+
+    monkeypatch.setattr(
+        embedding_service,
+        "get_embedding_model",
+        fail_if_called
+    )
+
+    result = embedding_service.generate_embedding(
+        title="",
+        category="",
+        content=""
+    )
+
+    assert result is None
