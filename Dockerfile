@@ -6,6 +6,8 @@ WORKDIR /frontend
 
 COPY frontend/package*.json ./
 
+ENV ONNXRUNTIME_NODE_INSTALL=skip
+
 RUN npm ci --include=optional
 
 COPY frontend/ ./
