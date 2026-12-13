@@ -34,7 +34,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ .
 
 # Copy the compiled React application into the backend
-COPY --from=frontend-build /frontend/dist ./static
+COPY --from=frontend-build /app/frontend/dist ./static
 
 EXPOSE 10000
 
