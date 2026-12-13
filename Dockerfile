@@ -2,9 +2,11 @@
 # Stage 1: Build the React frontend
 FROM node:24-slim AS frontend-build
 
-WORKDIR /frontend
+WORKDIR /app/frontend
 
 COPY frontend/package*.json ./
+
+RUN npm install --global npm@11.6.2
 
 ENV ONNXRUNTIME_NODE_INSTALL=skip
 
