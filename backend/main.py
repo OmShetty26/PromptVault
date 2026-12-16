@@ -18,6 +18,7 @@ from security import (
 from config import settings
 import logging
 from fastapi.responses import FileResponse, JSONResponse
+from services.semantic_search_service import search_similar_prompts
 
 
 logging.basicConfig(
@@ -358,6 +359,26 @@ def rename_prompt(
 
     return db_prompt
 
+
+@app.post("/api/prompts/semantic-search")
+def semantic_search(
+    payload: SemanticSearchRequest,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    results = search_similar_prompts(
+        db=db,
+        user_id=current_user.id,
+        embedding=payload.embedding,
+        limit=payload.limit,
+    )
+
+    return {
+        "results": results,
+        "count": len(results),
+    }
+
+
 # POST Route to register a first time user
 @app.post("/auth/register", response_model=UserResponse, status_code=201)
 def register_user(
@@ -493,5 +514,6 @@ if (FRONTEND_DIST_DIR / "index.html").is_file():
 
         # Let React handle frontend routes
         return FileResponse(FRONTEND_DIST_DIR / "index.html")
+
 
 

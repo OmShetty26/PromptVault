@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     secret_key: str = Field(min_length=32)
     database_url: str
     frontend_url: str
+    test_database_url: str | None = None
 
     environment: Literal["development", "production"] = "development"
     cookie_samesite: Literal["lax", "none"] = "lax"
