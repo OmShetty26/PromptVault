@@ -1,48 +1,58 @@
+
+import os
+from pathlib import Path
+
 import pytest
-
+from dotenv import load_dotenv
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
-import models  # Ensure model tables are registered with Base.metadata
-from database import Base, get_db
-from main import app
-from tests.helpers import register_and_login
+# Load backend/.env for local development.
+# Existing environment variables (such as GitHub Actions secrets) take priority.
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(BACKEND_DIR / ".env")
+
+import models  # noqa: E402
+from database import Base, get_db  # noqa: E402
+from main import app  # noqa: E402
+from tests.helpers import register_and_login  # noqa: E402
 
 
-# An in-memory SQLite database shared across connections.
-test_engine = create_engine(
-    "sqlite://",
-    connect_args={"check_same_thread": False},
-    poolclass=StaticPool,
+TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
+
+if not TEST_DATABASE_URL:
+    raise RuntimeError(
+        "TEST_DATABASE_URL is missing. Configure it in backend/.env "
+        "or in the GitHub Actions workflow."
+    )
+
+engine = create_engine(
+    TEST_DATABASE_URL,
+    pool_pre_ping=True,
 )
 
 TestingSessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
-    bind=test_engine,
+    bind=engine,
 )
-
-
-# SQLite does not enforce foreign keys by default.
-@event.listens_for(test_engine, "connect")
-def enable_foreign_keys(dbapi_connection, connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
 
 
 @pytest.fixture
 def db_session():
-    Base.metadata.create_all(bind=test_engine)
+    # Ensure pgvector is available before creating tables with VECTOR columns.
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+
+    Base.metadata.create_all(bind=engine)
     db = TestingSessionLocal()
 
     try:
         yield db
     finally:
         db.close()
-        Base.metadata.drop_all(bind=test_engine)
+        Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture
@@ -57,7 +67,6 @@ def client(db_session):
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
-
 
 
 @pytest.fixture

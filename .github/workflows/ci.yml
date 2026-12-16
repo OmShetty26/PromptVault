@@ -19,13 +19,30 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  
   backend-tests:
     name: Backend tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: promptvault_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d promptvault_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     env:
       DATABASE_URL: sqlite://
+      TEST_DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/promptvault_test
       SECRET_KEY: ci-only-secret-key-not-for-production-0123456789
       FRONTEND_URL: http://localhost:5173
       ENVIRONMENT: development
@@ -53,6 +70,7 @@ jobs:
 
       - name: Run backend tests
         run: python -m pytest -q
+
 
   frontend-checks:
     name: Frontend checks

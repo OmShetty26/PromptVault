@@ -53,3 +53,18 @@ class UserLogin(BaseModel):
     username: str
     password: str
 
+
+class SemanticSearchRequest(BaseModel):
+    embedding: list[float] = Field(
+        min_length=384,
+        max_length=384
+    )
+    limit: int = Field(default=10, ge=1, le=50)
+
+    @field_validator("embedding")
+    @classmethod
+    def validate_embedding(cls, values):
+        if not all(math.isfinite(value) for value in values):
+            raise ValueError("Embedding values must be finite")
+
+        return values
