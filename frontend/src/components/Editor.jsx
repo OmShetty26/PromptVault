@@ -330,7 +330,7 @@ function Editor({ modifyPrompts }) {
                                 </option>
 
                                 <option
-                                    value="data"
+                                    value="research"
                                     className="bg-zinc-900 text-zinc-100"
                                 >
                                     Research & Summarization
@@ -344,7 +344,7 @@ function Editor({ modifyPrompts }) {
                                 </option>
 
                                 <option
-                                    value="data"
+                                    value="ideation"
                                     className="bg-zinc-900 text-zinc-100"
                                 >
                                     Brainstorming & Ideation
@@ -358,7 +358,7 @@ function Editor({ modifyPrompts }) {
                                 </option>
 
                                 <option
-                                    value="data"
+                                    value="general"
                                     className="bg-zinc-900 text-zinc-100"
                                 >
                                     General

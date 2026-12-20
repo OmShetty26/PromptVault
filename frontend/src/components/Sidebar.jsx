@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import {
+import { useEffect, useRef, useState } from "react";import {
     NavLink,
     useLocation,
     useNavigate,
@@ -12,11 +11,39 @@ import {
     PinOff,
     Plus,
     Trash2,
-    LogOut
+    LogOut,
+    Search,
+    X,
+    Loader2
 } from "lucide-react";
 
 import { apiUrl } from "../api.js";
+import { generateQueryEmbedding } from "../services/embeddingService.js";
+import { searchPromptsByEmbedding } from "../services/semanticSearchService.js";
 
+
+function getContentPreview(content) {
+    if (!content) {
+        return "No content available.";
+    }
+
+    const document = new DOMParser().parseFromString(
+        content,
+        "text/html"
+    );
+
+    const text = document.body.textContent
+        .replace(/\s+/g, " ")
+        .trim();
+
+    if (!text) {
+        return "No content available.";
+    }
+
+    return text.length > 120
+        ? `${text.slice(0, 120)}...`
+        : text;
+}
 
 function Sidebar({ prompts, setPrompts, onLogout }) {
     const [openMenuId, setOpenMenuId] = useState(null);
@@ -29,6 +56,104 @@ function Sidebar({ prompts, setPrompts, onLogout }) {
 
     const [renameValue, setRenameValue] =
         useState("");
+
+    // Semantic search state
+    const [searchQuery, setSearchQuery] = useState("");
+    const [searchResults, setSearchResults] = useState([]);
+    const [searchStatus, setSearchStatus] = useState("idle");
+    const [searchError, setSearchError] = useState("");
+
+    const searchRequestId = useRef(0);
+
+
+    const handleSemanticSearch = async (event) => {
+        event.preventDefault();
+
+        const query = searchQuery.trim();
+        const MIN_SIMILARITY = 0.30;
+
+        if (!query || searchStatus === "searching") {
+            return;
+        }
+
+        const requestId = ++searchRequestId.current;
+
+        setSearchStatus("searching");
+        setSearchResults([]);
+        setSearchError("");
+
+        try {
+            const embedding = await generateQueryEmbedding(query);
+
+            if (!embedding) {
+                throw new Error("Could not generate search embedding.");
+            }
+
+            // Ignore this result if another search or clear action
+            // has happened while the embedding was being generated.
+            if (requestId !== searchRequestId.current) {
+                return;
+            }
+
+            const data = await searchPromptsByEmbedding(
+                embedding,
+                10
+            );
+
+
+            if (requestId !== searchRequestId.current) {
+                return;
+            }
+
+            const filteredResults = data.results.filter(
+                (result) =>
+                    Number.isFinite(result.similarity) &&
+                    result.similarity >= MIN_SIMILARITY
+            );
+
+            setSearchResults(filteredResults);
+            setSearchStatus("success");
+
+        } catch (error) {
+            if (requestId !== searchRequestId.current) {
+                return;
+            }
+
+            console.error("Semantic search failed:", error);
+
+            setSearchError(
+                "Unable to complete semantic search. Please try again."
+            );
+
+            setSearchStatus("error");
+        }
+    };
+
+    const handleSearchInputChange = (event) => {
+        setSearchQuery(event.target.value);
+
+        if (searchStatus !== "idle") {
+            searchRequestId.current += 1;
+
+            setSearchResults([]);
+            setSearchStatus("idle");
+            setSearchError("");
+        }
+    };
+
+    const handleClearSearch = () => {
+        searchRequestId.current += 1;
+
+        setSearchQuery("");
+        setSearchResults([]);
+        setSearchStatus("idle");
+        setSearchError("");
+    };
+
+    const handleOpenSearchResult = (promptId) => {
+        handleClearSearch();
+        navigate(`/prompt/${promptId}`);
+    };
 
 
     // -----------------------------
@@ -768,6 +893,115 @@ function Sidebar({ prompts, setPrompts, onLogout }) {
                 </NavLink>
             </div>
 
+            {/* Semantic Search */}
+
+            <div className="shrink-0 px-3 pt-2 pb-3">
+                <form onSubmit={handleSemanticSearch}>
+                    <div
+                        className="
+                            flex
+                            items-center
+                            gap-2
+
+                            h-10
+                            w-full
+
+                            rounded-xl
+                            border
+                            border-white/[0.08]
+
+                            bg-white/[0.04]
+
+                            px-3
+
+                            transition-colors
+                            focus-within:border-indigo-400/40
+                            focus-within:bg-white/[0.06]
+                        "
+                    >
+                        <Search
+                            size={15}
+                            className="shrink-0 text-zinc-500"
+                        />
+
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={handleSearchInputChange}
+                            placeholder="Search by meaning..."
+                            aria-label="Semantic search"
+                            className="
+                                flex-1
+                                min-w-0
+
+                                bg-transparent
+                                outline-none
+
+                                text-sm
+                                text-zinc-200
+
+                                placeholder:text-zinc-600
+                            "
+                        />
+
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                onClick={handleClearSearch}
+                                aria-label="Clear search"
+                                className="
+                                    shrink-0
+                                    rounded-md
+                                    p-1
+
+                                    text-zinc-500
+                                    hover:text-zinc-200
+                                "
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
+
+                        <button
+                            type="submit"
+                            disabled={
+                                !searchQuery.trim() ||
+                                searchStatus === "searching"
+                            }
+                            aria-label="Search prompts"
+                            className="
+                                shrink-0
+                                rounded-md
+                                p-1.5
+
+                                text-indigo-400
+
+                                transition-colors
+
+                                hover:bg-indigo-500/10
+                                hover:text-indigo-300
+
+                                disabled:opacity-40
+                                disabled:cursor-not-allowed
+                            "
+                        >
+                            {searchStatus === "searching" ? (
+                                <Loader2
+                                    size={15}
+                                    className="animate-spin"
+                                />
+                            ) : (
+                                <Search size={15} />
+                            )}
+                        </button>
+                    </div>
+                </form>
+
+                <p className="mt-2 px-1 text-[11px] text-zinc-600">
+                    Find prompts using natural language.
+                </p>
+            </div>
+
 
             {/* Prompt lists */}
 
@@ -783,6 +1017,9 @@ function Sidebar({ prompts, setPrompts, onLogout }) {
                     pb-3
                 "
             >
+
+            {searchStatus === "idle" ? (
+                <>
                 {/* Pinned */}
 
                 <div
@@ -855,6 +1092,176 @@ function Sidebar({ prompts, setPrompts, onLogout }) {
                         renderPrompt
                     )}
                 </div>
+
+                    </>
+                ) : (
+                    <div className="px-1 pt-3">
+                        <div className="px-2 pb-3">
+                            <div className="
+                                text-[11px]
+                                font-medium
+                                uppercase
+                                tracking-[0.14em]
+                                text-zinc-600
+                            ">
+                                Search Results
+                            </div>
+
+                            {searchStatus === "success" && (
+                                <p className="mt-1 text-xs text-zinc-500">
+                                    {searchResults.length}{" "}
+                                    {searchResults.length === 1
+                                        ? "result"
+                                        : "results"}{" "}
+                                    found
+                                </p>
+                            )}
+                        </div>
+
+                        {searchStatus === "searching" && (
+                            <div className="
+                                flex
+                                flex-col
+                                items-center
+                                gap-3
+                                py-10
+                                px-3
+                                text-center
+                            ">
+                                <Loader2
+                                    size={20}
+                                    className="animate-spin text-indigo-400"
+                                />
+
+                                <p className="text-sm text-zinc-400">
+                                    Finding relevant prompts...
+                                </p>
+
+                                <p className="text-xs text-zinc-600">
+                                    Generating embedding and searching your prompts.
+                                </p>
+                            </div>
+                        )}
+
+                        {searchStatus === "error" && (
+                            <div className="px-3 py-6 text-center">
+                                <p className="text-sm text-red-400">
+                                    Search failed
+                                </p>
+
+                                <p className="mt-1 text-xs text-zinc-500">
+                                    {searchError}
+                                </p>
+
+                                <button
+                                    type="button"
+                                    onClick={handleClearSearch}
+                                    className="
+                                        mt-3
+                                        text-xs
+                                        text-indigo-400
+                                        hover:text-indigo-300
+                                    "
+                                >
+                                    Clear and try again
+                                </button>
+                            </div>
+                        )}
+
+                        {searchStatus === "success" &&
+                            searchResults.length === 0 && (
+                                <div className="px-3 py-8 text-center">
+                                    <Search
+                                        size={20}
+                                        className="mx-auto text-zinc-600"
+                                    />
+
+                                    <p className="mt-3 text-sm text-zinc-400">
+                                        No matching prompts found
+                                    </p>
+
+                                    <p className="mt-1 text-xs text-zinc-600">
+                                        Try describing your goal differently.
+                                    </p>
+                                </div>
+                            )}
+
+                        {searchStatus === "success" &&
+                            searchResults.length > 0 && (
+                                <div className="flex flex-col gap-1">
+                                    {searchResults.map((result) => (
+                                        <button
+                                            key={result.id}
+                                            type="button"
+                                            onClick={() =>
+                                                handleOpenSearchResult(result.id)
+                                            }
+                                            className="
+                                                group
+                                                w-full
+                                                rounded-lg
+                                                px-3
+                                                py-3
+
+                                                text-left
+
+                                                transition-colors
+
+                                                hover:bg-white/[0.06]
+                                            "
+                                        >
+                                            <div className="
+                                                flex
+                                                items-start
+                                                justify-between
+                                                gap-2
+                                            ">
+                                                <span className="
+                                                    min-w-0
+                                                    truncate
+                                                    text-sm
+                                                    font-medium
+                                                    text-zinc-300
+                                                    group-hover:text-zinc-100
+                                                ">
+                                                    {result.title || "Untitled Prompt"}
+                                                </span>
+
+                                                <span className="
+                                                    shrink-0
+                                                    text-[10px]
+                                                    font-medium
+                                                    text-indigo-400
+                                                ">
+                                                    {Number.isFinite(result.similarity)
+                                                        ? result.similarity.toFixed(2)
+                                                        : "N/A"}
+                                                </span>
+                                            </div>
+
+                                            <p className="
+                                                mt-1
+                                                text-[11px]
+                                                text-zinc-500
+                                            ">
+                                                {result.category || "Uncategorized"}
+                                            </p>
+
+                                            <p className="
+                                                mt-2
+                                                text-xs
+                                                leading-relaxed
+                                                text-zinc-600
+                                                line-clamp-3
+                                            ">
+                                                {getContentPreview(result.content)}
+                                            </p>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                    </div>
+                )}
             </nav>
 
             <div className="mt-auto border-t border-white/[0.06] p-2">

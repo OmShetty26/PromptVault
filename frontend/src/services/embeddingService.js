@@ -134,3 +134,34 @@ export async function generatePromptEmbedding(prompt) {
 
     return embedding;
 }
+
+
+// Generate a normalized embedding for a plain-text search query.
+export async function generateQueryEmbedding(query) {
+    const text = query.trim();
+
+    if (!text) {
+        return null;
+    }
+
+    const extractor = await getExtractor();
+
+    const output = await extractor(text, {
+        pooling: "mean",
+        normalize: true
+    });
+
+    const embedding = output.tolist()[0];
+
+    if (embedding.length !== 384) {
+        throw new Error(
+            `Expected 384 embedding values, received ${embedding.length}`
+        );
+    }
+
+    if (!embedding.every(Number.isFinite)) {
+        throw new Error("Embedding contains invalid numbers");
+    }
+
+    return embedding;
+}
