@@ -1,0 +1,11 @@
+ID,Search query,Expected prompt
+Q01,Help me fix errors in Python code,Python debugging
+Q02,Generate a Python function for a task,P07
+Q03,Write SQL queries to analyze data,P08
+Q04,Summarize technical research material,P09
+Q05,Create instructions for an AI assistant,P10
+Q06,Suggest software project ideas,P11
+Q07,Help me organize and prioritize my tasks,P12
+Q08,Help me prepare for software engineering interviews,Interview preparation
+Q09,Plan nutritious high-protein meals,Meal planning
+Q10,Explain how black holes form,None
