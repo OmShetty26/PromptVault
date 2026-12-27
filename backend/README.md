@@ -28,6 +28,8 @@ The backend handles authentication, request validation, prompt management, user-
 - **Error Handling:** Centralized HTTP error handling and structured logging that avoids exposing sensitive information.
 - **Database Migrations:** Version-controlled database schema changes managed through Alembic.
 - **API Documentation:** Interactive Swagger documentation provided by FastAPI.
+- **Semantic Search:** Validates query embeddings and retrieves user-specific prompts using PostgreSQL pgvector cosine similarity.
+- **Vector Storage:** Stores 384-dimensional prompt embeddings generated using all-MiniLM-L6-v2.
 
 ## API Overview
 
@@ -48,6 +50,7 @@ The application exposes REST endpoints for authentication and prompt management.
 | `/api/prompts/{id}/rename` | PATCH | Rename a prompt |
 | `/api/prompts/{id}/open` | POST | Record a prompt opening |
 | `/health` | GET | Check application health |
+| `/api/prompts/semantic-search` | POST | Search the authenticated user's prompts using a query embedding |
 
 The API uses authenticated requests and enforces prompt ownership.
 

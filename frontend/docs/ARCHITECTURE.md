@@ -6,6 +6,8 @@
 - Tailwind CSS
 - Tiptap / ProseMirror
 - Lucide React
+- Transformers.js
+- ONNX Runtime (through the Transformers.js inference pipeline)
 
 ## Application Layout
 
@@ -80,7 +82,29 @@ Normal serialization preserves `{{variable}}`.
 
 Compile serialization replaces variables with temporary values.
 
-## Authentication — Current Direction
+## Semantic Search
+
+Semantic search allows users to find prompts using natural-language queries rather than exact keyword matches.
+
+Workflow:
+
+```text
+Search query
+→ Transformers.js
+→ ONNX all-MiniLM-L6-v2
+→ 384-dimensional embedding
+→ backend semantic-search API
+→ ranked results
+→ similarity threshold filtering
+```
+
+The frontend is responsible for query embedding generation and displaying ranked results.
+
+The backend handles embedding validation, user-specific filtering, and vector similarity retrieval.
+
+The current minimum similarity threshold is 0.30, based on the project's initial evaluation benchmark.
+
+## Authentication
 
 Global state:
 
@@ -103,13 +127,15 @@ GET /auth/me
 → 401: unauthenticated
 ```
 
-Authenticated requests must use:
+Authenticated requests use:
 
 ```js
 credentials: "include"
 ```
 
-PV-18 frontend authentication is currently being implemented.
+Public login and registration routes are separated from the protected application layout.
+
+The backend manages JWT authentication through an HttpOnly cookie. The frontend tracks authentication status and current-user information.
 
 ## Styling
 

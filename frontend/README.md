@@ -15,6 +15,8 @@ PromptVault provides an authenticated interface for creating, editing, searching
 - **Routing:** React Router DOM
 - **HTTP Requests:** Fetch API
 - **Backend Integration:** FastAPI REST API
+- **Rich-Text Editing:** Tiptap / ProseMirror
+- **Semantic Search:** Transformers.js
 
 ## Features
 
@@ -24,6 +26,8 @@ PromptVault provides an authenticated interface for creating, editing, searching
 - **User-specific Data:** Displays prompts belonging to the authenticated user.
 - **Prompt Editor:** Dedicated interface for creating and modifying prompt content.
 - **REST API Integration:** Communicates with the FastAPI backend through centralized API URL handling.
+- **Rich-Text Editing:** Tiptap-based editor with dynamic variables, repeated-variable synchronization, and prompt compilation.
+- **Semantic Search:** Natural-language prompt discovery using browser-generated embeddings and the backend semantic-search API.
 
 ## Project Structure
 

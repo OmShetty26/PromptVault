@@ -89,3 +89,19 @@
 **Alternative:** Infer authentication only from `currentUser`.
 
 **Tradeoff:** Slightly more state.
+
+---
+
+## ADR-007 — Generate Semantic Search Embeddings in the Browser
+
+**Status:** Accepted
+
+**Context:** Semantic search requires converting natural-language queries into vector embeddings. Backend inference would add substantial memory overhead to the production service.
+
+**Decision:** Use Transformers.js with the ONNX version of `all-MiniLM-L6-v2` to generate query embeddings in the browser.
+
+**Why:** Avoids backend inference overhead while allowing natural-language search without requiring an external embedding API.
+
+**Alternatives:** Backend embedding inference; external embedding API; keyword-only search.
+
+**Tradeoff:** The frontend must load and run an embedding model, introducing initial download and inference costs.

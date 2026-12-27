@@ -149,3 +149,35 @@
 **Why:** Keeps secrets out of source control and supports environment-specific configuration.
 
 **Tradeoff:** Runtime environments must supply configuration.
+
+---
+
+## ADR-011 — Use pgvector for Semantic Search
+
+**Status:** Accepted
+
+**Context:** PromptVault needs to retrieve prompts based on meaning rather than exact keyword matches.
+
+**Decision:** Use PostgreSQL with the `pgvector` extension to store prompt embeddings and perform cosine similarity searches.
+
+**Why:** Keeps vector storage and similarity queries alongside existing relational data, avoiding a separate vector database.
+
+**Alternatives:** External vector database; keyword-only search.
+
+**Tradeoff:** Requires vector extension support and additional embedding-generation infrastructure.
+
+---
+
+## ADR-012 — Generate Semantic Search Query Embeddings in the Browser
+
+**Status:** Accepted
+
+**Context:** Generating query embeddings through the Python backend introduced significant memory overhead for the production service.
+
+**Decision:** Generate query embeddings in the frontend using Transformers.js and the ONNX version of `all-MiniLM-L6-v2`. Send the resulting 384-dimensional embedding to the backend.
+
+**Why:** Reduces backend inference overhead while reusing the same embedding model family as stored prompt embeddings.
+
+**Alternatives:** Generate query embeddings through the Python backend; use an external embedding API.
+
+**Tradeoff:** Adds frontend model-loading and inference responsibilities, including initial model-download overhead.
